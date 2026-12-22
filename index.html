@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BESS ROI Model · California C&I Facility</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a18;min-height:100vh;padding:24px 16px}
+.wrap{max-width:960px;margin:0 auto}
+.page-hdr{background:#fff;border-radius:16px;border:0.5px solid #e0ded8;padding:24px 28px;margin-bottom:20px}
+.page-hdr h1{font-size:20px;font-weight:600;margin-bottom:4px}
+.page-hdr p{font-size:13px;color:#73726c}
+.page-hdr .badge-row{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:3px 10px;border-radius:5px}
+.badge-pge{background:#dbeafe;color:#1d4ed8}
+.badge-ava{background:#dcfce7;color:#166534}
+.badge-sgip{background:#fce7f3;color:#9d174d}
+.badge-fed{background:#fef9c3;color:#854d0e}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+@media(max-width:640px){.metrics{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr!important}}
+.m{background:#fff;border-radius:12px;border:0.5px solid #e0ded8;padding:14px 16px}
+.m-l{font-size:11px;color:#73726c;margin-bottom:4px}
+.m-v{font-size:20px;font-weight:600;line-height:1.2}
+.m-s{font-size:11px;color:#9c9a92;margin-top:3px}
+.green{color:#16a34a}.amber{color:#d97706}.red{color:#dc2626}
+.tabs{display:flex;gap:0;border-bottom:1px solid #e0ded8;margin-bottom:20px;background:#fff;border-radius:12px 12px 0 0;padding:0 4px;border:0.5px solid #e0ded8;border-bottom:none;overflow-x:auto}
+.tab{padding:12px 18px;font-size:13px;cursor:pointer;border:none;background:transparent;color:#73726c;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;font-family:inherit}
+.tab.on{color:#1a1a18;border-bottom-color:#1a1a18;font-weight:500}
+.panel-wrap{background:#fff;border:0.5px solid #e0ded8;border-radius:0 0 12px 12px;padding:20px}
+.panel{display:none}.panel.on{display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border:0.5px solid #e0ded8;border-radius:12px;padding:16px;background:#fff}
+.card-title{font-size:13px;font-weight:500;margin-bottom:12px;color:#3d3d3a}
+.row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid #f0ede8;font-size:13px}
+.row:last-child{border-bottom:none}
+.row-val{font-weight:500}
+.slider-row{margin-bottom:14px}
+.sl-label{display:flex;justify-content:space-between;font-size:12px;color:#73726c;margin-bottom:6px}
+.sl-val{font-weight:500;color:#1a1a18}
+input[type=range]{width:100%;height:4px;-webkit-appearance:none;appearance:none;background:#e0ded8;border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#1a1a18;cursor:pointer}
+.toggle-row{display:flex;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid #f0ede8;gap:8px}
+.toggle-row:last-child{border-bottom:none}
+.toggle-text{font-size:13px;flex:1}
+.toggle-sub{font-size:11px;color:#9c9a92;margin-top:2px}
+.tog{position:relative;width:36px;height:20px;display:inline-block;flex-shrink:0;margin-top:2px}
+.tog input{opacity:0;width:0;height:0}
+.tog-sl{position:absolute;inset:0;background:#d1d0ca;border-radius:10px;transition:.2s;cursor:pointer}
+.tog input:checked+.tog-sl{background:#2563eb}
+.tog-sl:before{content:'';position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s}
+.tog input:checked+.tog-sl:before{transform:translateX(16px)}
+.scen-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.scen-btn{flex:1;min-width:140px;padding:10px 12px;font-size:12px;border:0.5px solid #d1d0ca;border-radius:8px;cursor:pointer;background:#fff;color:#73726c;font-family:inherit;line-height:1.5;transition:.15s;text-align:left}
+.scen-btn.on{background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;font-weight:500}
+.info-box{background:#eff6ff;border-radius:8px;padding:10px 14px;font-size:12px;color:#1d4ed8;margin-top:12px;line-height:1.7}
+.warn-box{background:#fffbeb;border-radius:8px;padding:10px 14px;font-size:12px;color:#92400e;margin-top:10px;line-height:1.7}
+.breakdown-table{width:100%;font-size:12px;border-collapse:collapse}
+.breakdown-table td,.breakdown-table th{padding:7px 8px;border-bottom:0.5px solid #f0ede8;text-align:left;line-height:1.5}
+.breakdown-table th{color:#73726c;font-weight:400}
+.breakdown-table td:last-child,.breakdown-table th:last-child{text-align:right}
+.breakdown-table tr:last-child td{font-weight:600;border-bottom:none}
+.breakdown-table .sum-row{background:#f9f8f5}
+.chart-wrap{position:relative;width:100%}
+.pb-bar{height:24px;border-radius:4px;background:#f0ede8;overflow:hidden;margin-bottom:8px}
+.pb-fill{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:8px;font-size:11px;font-weight:500;color:#fff;transition:width .4s ease;white-space:nowrap}
+.npv-badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.npv-badge{padding:7px 14px;border-radius:6px;font-size:13px;font-weight:500}
+.section-note{font-size:12px;color:#73726c;margin-bottom:14px;line-height:1.7}
+.guide-step{padding:10px 0;border-bottom:0.5px solid #f0ede8;font-size:13px;line-height:1.7}
+.guide-step:last-child{border-bottom:none}
+.guide-step strong{color:#1a1a18}
+footer{text-align:center;font-size:11px;color:#9c9a92;margin-top:24px;padding:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="page-hdr">
+  <h1>BESS Investment ROI Model</h1>
+  <p>California High-Load C&amp;I Facility · PG&amp;E B19S + Ava Community Energy · Illustrative case, figures adjusted for confidentiality</p>
+  <div class="badge-row">
+    <span class="badge badge-pge">PG&amp;E B19S Rate</span>
+    <span class="badge badge-ava">Ava Community Energy</span>
+    <span class="badge badge-sgip">SGIP State Rebate</span>
+    <span class="badge badge-fed">Federal ITC 30%</span>
+    <span style="font-size:11px;color:#9c9a92;align-self:center;margin-left:4px">Rates as of late 2025</span>
+  </div>
+</div>
+
+<div class="metrics">
+  <div class="m"><div class="m-l">Net Installed Cost (after incentives)</div><div class="m-v" id="m-cost">$0</div><div class="m-s" id="m-cost-sub">-</div></div>
+  <div class="m"><div class="m-l">Total Monthly Savings</div><div class="m-v green" id="m-save">-</div><div class="m-s" id="m-save-sub">-</div></div>
+  <div class="m"><div class="m-l">Simple Payback</div><div class="m-v amber" id="m-payback">-</div><div class="m-s">CA C&amp;I typical: 2–4 yrs</div></div>
+  <div class="m"><div class="m-l">10-Year NPV (5% discount)</div><div class="m-v green" id="m-npv">-</div><div class="m-s" id="m-irr">-</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="sw('cfg',this)">⚙️ Parameters</button>
+  <button class="tab" onclick="sw('revenue',this)">💰 Revenue Breakdown</button>
+  <button class="tab" onclick="sw('cashflow',this)">📈 10-Year Cash Flow</button>
+  <button class="tab" onclick="sw('compare',this)">📊 Scenario Comparison</button>
+  <button class="tab" onclick="sw('guide',this)">🗺 Implementation Guide</button>
+</div>
+
+<div class="panel-wrap">
+
+<!-- CFG -->
+<div class="panel on" id="panel-cfg">
+  <div class="grid2">
+    <div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">System Specifications</div>
+        <div class="slider-row"><div class="sl-label"><span>Battery Capacity (kWh)</span><span class="sl-val" id="sv-cap">400 kWh</span></div><input type="range" min="100" max="800" step="50" value="400" oninput="upd('cap',this.value)"></div>
+        <div class="slider-row"><div class="sl-label"><span>Power Rating (kW)</span><span class="sl-val" id="sv-pwr">150 kW</span></div><input type="range" min="50" max="300" step="10" value="150" oninput="upd('pwr',this.value)"></div>
+        <div class="slider-row"><div class="sl-label"><span>Installed Cost ($/kWh)</span><span class="sl-val" id="sv-cst">$280/kWh</span></div><input type="range" min="180" max="450" step="10" value="280" oninput="upd('cst',this.value)"></div>
+        <div class="slider-row" style="margin-bottom:0"><div class="sl-label"><span>Round-Trip Efficiency</span><span class="sl-val" id="sv-eff">92%</span></div><input type="range" min="85" max="98" step="1" value="92" oninput="upd('eff',this.value)"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Operating Parameters</div>
+        <div class="slider-row"><div class="sl-label"><span>Demand Reduction (kW)</span><span class="sl-val" id="sv-dr">55 kW</span></div><input type="range" min="10" max="150" step="5" value="55" oninput="upd('dr',this.value)"></div>
+        <div class="slider-row"><div class="sl-label"><span>Daily Arbitrage Dispatch (kWh)</span><span class="sl-val" id="sv-arb">320 kWh</span></div><input type="range" min="50" max="700" step="10" value="320" oninput="upd('arb',this.value)"></div>
+        <div class="slider-row" style="margin-bottom:0"><div class="sl-label"><span>Electricity Escalation Rate</span><span class="sl-val" id="sv-esc">3.5%/yr</span></div><input type="range" min="1" max="8" step="0.5" value="3.5" oninput="upd('esc',this.value)"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">Incentive Toggles</div>
+        <div class="toggle-row">
+          <div class="toggle-text">SGIP Commercial Storage Rebate <span class="badge badge-sgip">State</span><div class="toggle-sub">Large-Scale Storage, $200/kWh (2025 allocation limited)</div></div>
+          <label class="tog"><input type="checkbox" id="tog-sgip" checked onchange="calc()"><span class="tog-sl"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-text">Federal ITC Investment Tax Credit <span class="badge badge-fed">Federal</span><div class="toggle-sub">30%, applicable through 2032 (IRA Act)</div></div>
+          <label class="tog"><input type="checkbox" id="tog-itc" checked onchange="calc()"><span class="tog-sl"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-text">PG&amp;E Option S Rate Switch <span class="badge badge-pge">PG&amp;E</span><div class="toggle-sub">Daily peak demand billing — storage-friendly rate</div></div>
+          <label class="tog"><input type="checkbox" id="tog-opts" onchange="calc()"><span class="tog-sl"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-text">Demand Response Program (DR) <span class="badge badge-pge">PG&amp;E</span><div class="toggle-sub">Capacity Bidding Program, ~$60k/MW-yr additional revenue</div></div>
+          <label class="tog"><input type="checkbox" id="tog-dr" onchange="calc()"><span class="tog-sl"></span></label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Reference Rates (PG&amp;E B19S + Ava tariff)</div>
+        <div class="row"><span>Non-coincident demand charge</span><span class="row-val">$39.22/kW·mo</span></div>
+        <div class="row"><span>Peak demand charge (PG&amp;E + Ava)</span><span class="row-val">$6.40/kW·mo</span></div>
+        <div class="row"><span>Blended peak energy rate</span><span class="row-val">¢34.36/kWh</span></div>
+        <div class="row"><span>Blended off-peak energy rate</span><span class="row-val">¢22.81/kWh</span></div>
+        <div class="row"><span>Peak/off-peak spread (arbitrage)</span><span class="row-val">¢11.55/kWh</span></div>
+        <div class="row"><span>Current peak demand</span><span class="row-val">~300 kW</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="info-box">ⓘ Demand reduction conservatively set at about 18% of peak demand (55 kW). Actual reduction can be precisely calculated once PG&amp;E Green Button 15-minute interval data is obtained. Blended rates combine PG&amp;E delivery + Ava Community Energy generation charges.</div>
+</div>
+
+<!-- REVENUE -->
+<div class="panel" id="panel-revenue">
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <div class="card-title">Monthly Revenue Breakdown</div>
+        <table class="breakdown-table">
+          <tr><th>Revenue Source</th><th>Calculation</th><th>Monthly Savings</th></tr>
+          <tr><td>Non-Coincident Demand Reduction<br><span style="font-size:10px;color:#9c9a92">$39.22/kW × reduction</span></td><td id="bt-nc-calc">-</td><td id="bt-nc">-</td></tr>
+          <tr><td>Peak Demand Reduction<br><span style="font-size:10px;color:#9c9a92">$6.40/kW × reduction</span></td><td id="bt-pk-calc">-</td><td id="bt-pk">-</td></tr>
+          <tr><td>Peak-Valley Arbitrage<br><span style="font-size:10px;color:#9c9a92">¢11.55 × capacity × efficiency × 30 days</span></td><td id="bt-arb-calc">-</td><td id="bt-arb">-</td></tr>
+          <tr id="opts-row" style="display:none"><td>Option S Additional Savings</td><td>~10% demand reduction</td><td id="bt-opts">-</td></tr>
+          <tr id="drp-row" style="display:none"><td>Demand Response (DR) Revenue<br><span style="font-size:10px;color:#9c9a92">Capacity Bidding $60k/MW-yr</span></td><td id="bt-dr-calc">-</td><td id="bt-dr">-</td></tr>
+          <tr class="sum-row"><td><strong>Total Monthly Savings</strong></td><td></td><td><strong id="bt-total">-</strong></td></tr>
+        </table>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-title">Cost Breakdown</div>
+        <table class="breakdown-table">
+          <tr><th>Item</th><th>Amount</th></tr>
+          <tr><td>System + Installation (pre-incentive)</td><td id="bc-gross">-</td></tr>
+          <tr id="sgip-row2"><td>— SGIP Rebate <span class="badge badge-sgip">$200/kWh</span></td><td id="bc-sgip" class="green">-</td></tr>
+          <tr id="itc-row2"><td>— Federal ITC 30% <span class="badge badge-fed">IRA</span></td><td id="bc-itc" class="green">-</td></tr>
+          <tr class="sum-row"><td><strong>Net Installed Cost</strong></td><td><strong id="bc-net">-</strong></td></tr>
+          <tr><td>Annual O&amp;M (1.5% of pre-incentive cost)</td><td id="bc-om">-</td></tr>
+        </table>
+        <div id="itc-note" class="warn-box">⚠️ When stacking SGIP + ITC, the ITC basis must be calculated on the net cost after SGIP — not gross cost. Confirm deductible amount with a qualified tax advisor.</div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">Revenue Mix</div>
+        <div class="chart-wrap" style="height:200px"><canvas id="chartRevPie"></canvas></div>
+        <div style="margin-top:14px">
+          <div style="font-size:12px;color:#73726c;margin-bottom:8px">Share by source</div>
+          <div style="font-size:12px;margin-bottom:4px;color:#73726c">Demand Charge Reduction</div>
+          <div class="pb-bar"><div class="pb-fill" id="pb1" style="background:#3b82f6;width:0%">-</div></div>
+          <div style="font-size:12px;margin-bottom:4px;color:#73726c">Energy Arbitrage</div>
+          <div class="pb-bar"><div class="pb-fill" id="pb2" style="background:#10b981;width:0%">-</div></div>
+          <div id="pb3-wrap" style="display:none">
+            <div style="font-size:12px;margin-bottom:4px;color:#73726c">Other (DR / Option S)</div>
+            <div class="pb-bar"><div class="pb-fill" id="pb3" style="background:#f59e0b;width:0%">-</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-title">Returns Summary</div>
+        <div class="row"><span>Demand reduction share</span><span class="row-val" id="pct-dc">-</span></div>
+        <div class="row"><span>Arbitrage share</span><span class="row-val" id="pct-arb">-</span></div>
+        <div class="row"><span>Other revenue share</span><span class="row-val" id="pct-other">-</span></div>
+        <div class="npv-badges">
+          <div class="npv-badge" style="background:#dcfce7;color:#166534" id="badge-npv">-</div>
+          <div class="npv-badge" style="background:#dbeafe;color:#1d4ed8" id="badge-irr">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CASHFLOW -->
+<div class="panel" id="panel-cashflow">
+  <div class="chart-wrap" style="height:280px;margin-bottom:20px"><canvas id="chartCF"></canvas></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">10-Year Cash Flow Table (with electricity escalation)</div>
+      <table class="breakdown-table" id="cf-table"></table>
+    </div>
+    <div class="card">
+      <div class="card-title">Key Financial Metrics</div>
+      <div class="row"><span>Gross project cost (pre-incentive)</span><span class="row-val" id="fi-gross">-</span></div>
+      <div class="row"><span>Net cost (after incentives)</span><span class="row-val" id="fi-net">-</span></div>
+      <div class="row"><span>Year 1 net savings</span><span class="row-val" id="fi-y1">-</span></div>
+      <div class="row"><span>Simple payback</span><span class="row-val" id="fi-pb">-</span></div>
+      <div class="row"><span>10-year cumulative savings</span><span class="row-val" id="fi-cum">-</span></div>
+      <div class="row"><span>10-year NPV (5% discount rate)</span><span class="row-val green" id="fi-npv">-</span></div>
+      <div class="row"><span>Internal Rate of Return (IRR)</span><span class="row-val green" id="fi-irr">-</span></div>
+      <div class="row"><span>Battery lifespan (LFP, 6,000 cycles)</span><span class="row-val">~16 years</span></div>
+      <div class="info-box" style="margin-top:12px">ⓘ LFP batteries degrade ~0.5%/year in capacity — retaining ~95% capacity after 10 years. 5% discount rate is a conservative assumption.</div>
+    </div>
+  </div>
+</div>
+
+<!-- COMPARE -->
+<div class="panel" id="panel-compare">
+  <div class="section-note">Three scenarios to compare — select based on budget and risk preference. Click a scenario to load its parameters.</div>
+  <div class="scen-bar">
+    <button class="scen-btn" onclick="setScen(0,this)">🔵 Conservative<br><small style="color:#73726c">200kWh · ITC only · Low risk</small></button>
+    <button class="scen-btn on" onclick="setScen(1,this)">✅ Base Case (Recommended)<br><small>400kWh · SGIP+ITC+DR</small></button>
+    <button class="scen-btn" onclick="setScen(2,this)">🔴 Aggressive<br><small style="color:#73726c">600kWh · All incentives + Option S</small></button>
+  </div>
+  <div id="scen-display"></div>
+</div>
+
+<!-- GUIDE -->
+<div class="panel" id="panel-guide">
+  <div class="grid2">
+    <div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">🗓 Implementation Roadmap</div>
+        <div class="guide-step"><strong>Step 1 (Immediate):</strong> Log in to pge.com/MyEnergy and download Green Button Data (15-minute interval data) to precisely quantify demand reduction potential</div>
+        <div class="guide-step"><strong>Step 2 (1–2 months):</strong> Contact an SGIP-registered contractor to reserve your rebate allocation. Commercial quotas are limited — first come, first served</div>
+        <div class="guide-step"><strong>Step 3 (2–3 months):</strong> Obtain quotes from at least 3 BESS vendors. Recommended spec: 150 kW / 400–450 kWh LFP system (e.g. Tesla Megapack, Fluence, BYD)</div>
+        <div class="guide-step"><strong>Step 4 (3–4 months):</strong> Apply to PG&amp;E for Option S rate. Requirement: system capacity ≥ 10% of peak demand (≥ 30 kW) — this project easily qualifies</div>
+        <div class="guide-step"><strong>Step 5 (Post-installation):</strong> Enroll in PG&amp;E Capacity Bidding Program (demand response) for approximately $9,000/yr in additional revenue</div>
+        <div class="guide-step"><strong>Step 6 (Ongoing):</strong> Verify monthly bills against demand targets; optimize charge/discharge strategy quarterly</div>
+      </div>
+      <div class="card">
+        <div class="card-title">📞 Key Contacts</div>
+        <div class="row"><span>PG&amp;E Business Line</span><span class="row-val">1-800-468-4743</span></div>
+        <div class="row"><span>Option S Application</span><span class="row-val">OptionS@pge.com</span></div>
+        <div class="row"><span>SGIP (PG&amp;E territory)</span><span class="row-val">energycenter.org/sgip</span></div>
+        <div class="row"><span>Ava Community Energy</span><span class="row-val">1-833-699-3223</span></div>
+        <div class="row"><span>Green Button Data</span><span class="row-val">pge.com/MyEnergy</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">⚠️ Key Risk Factors</div>
+        <div class="guide-step"><strong>Industry compliance:</strong> Some BESS contractors and lenders restrict certain industries — confirm eligibility with your vendor upfront</div>
+        <div class="guide-step"><strong>ITC tax liability:</strong> The 30% federal ITC requires sufficient tax liability to fully utilize. Consult a tax attorney to confirm deductible amount</div>
+        <div class="guide-step"><strong>SGIP allocation risk:</strong> Commercial general allocation is largely exhausted post-2025. Act quickly — missed allocations may require waiting for returned quotas</div>
+        <div class="guide-step"><strong>Fire &amp; building permits:</strong> Large-scale BESS in California must comply with NFPA 855 and local fire department approval — allow 6–12 months</div>
+        <div class="guide-step"><strong>Electrical upgrade costs:</strong> Existing switchgear may require upgrades (~$10k–$30k additional) — not included in this model</div>
+        <div class="guide-step"><strong>Option S capacity limit:</strong> PG&amp;E-wide cap of 150 MW — confirm remaining allocation via OptionS@pge.com before applying</div>
+      </div>
+      <div class="card">
+        <div class="card-title">💡 Option S vs Standard B19S</div>
+        <div style="font-size:13px;line-height:1.8;color:#3d3d3a">
+          <p style="margin-bottom:8px">PG&amp;E's Option S is one of the first storage-specific commercial rates in the US. Key difference:</p>
+          <div class="row"><span>Standard B19S</span><span class="row-val">Monthly peak demand billing<br><span style="font-size:11px;color:#9c9a92">One spike affects the entire month's bill</span></span></div>
+          <div class="row"><span>Option S</span><span class="row-val">Daily peak demand billing<br><span style="font-size:11px;color:#9c9a92">Each day calculated independently</span></span></div>
+          <p style="margin-top:8px;font-size:12px;color:#73726c">Impact: As long as the battery successfully shaves the peak on a given day, no high demand charge accrues for that day. Especially valuable for facilities with occasional spike loads (e.g. equipment startups).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end panel-wrap -->
+</div><!-- end wrap -->
+
+<footer>Illustrative model based on public PG&amp;E and Ava rate information. Facility figures are rounded and adjusted for confidentiality. For investment decisions, validate with actual Green Button interval data and qualified advisors. Built by <a href="https://linkedin.com/in/simen-zhu" style="color:#9c9a92">Simen Zhu</a> · <a href="https://github.com/simen-zhu/bess-california-roi" style="color:#9c9a92">GitHub</a></footer>
+
+<script>
+const NC_RATE=39.22,PK_RATE=6.40,SPREAD=0.1155,OM_PCT=0.015,DISC=0.05,SGIP_RATE=200;
+let P={cap:400,pwr:150,cst:280,eff:92,dr:55,arb:320,esc:3.5};
+let pieChart=null,cfChart=null;
+
+function upd(k,v){
+  P[k]=parseFloat(v);
+  const labels={cap:'kWh',pwr:'kW',cst:'/kWh',eff:'%',dr:'kW',arb:'kWh',esc:'%/yr'};
+  const pfx={cst:'$',eff:'',cap:'',pwr:'',dr:'',arb:'',esc:''};
+  document.getElementById('sv-'+k).textContent=(pfx[k]||'')+v+(k==='cst'?'/kWh':k==='esc'?'%/yr':k==='eff'?'%':' '+labels[k]);
+  calc();
+}
+
+function calc(){
+  const sgip=document.getElementById('tog-sgip').checked;
+  const itc=document.getElementById('tog-itc').checked;
+  const opts=document.getElementById('tog-opts').checked;
+  const drp=document.getElementById('tog-dr').checked;
+
+  const gross=P.cap*P.cst;
+  const sgipAmt=sgip?Math.min(P.cap*SGIP_RATE,gross*0.9):0;
+  const itcBase=itc?(sgip?Math.max(0,gross-sgipAmt):gross):0;
+  const itcAmt=itc?itcBase*0.30:0;
+  const netCost=Math.max(0,gross-sgipAmt-itcAmt);
+  const om=gross*OM_PCT;
+
+  const dcM=P.dr*NC_RATE+P.dr*PK_RATE;
+  const arbM=P.arb*(P.eff/100)*SPREAD*30;
+  const optsM=opts?dcM*0.10:0;
+  const drM=drp?(P.pwr/1000)*60000/12:0;
+  const totM=dcM+arbM+optsM+drM;
+  const y1=totM*12-om;
+  const pb=netCost>0?(netCost/(totM*12)).toFixed(1):'< 0.1';
+
+  let npv=-netCost,cum=-netCost,cfs=[-netCost],pbYr=null;
+  for(let y=1;y<=10;y++){
+    const e=Math.pow(1+P.esc/100,y-1);
+    const a=totM*12*e-om;
+    npv+=a/Math.pow(1+DISC,y);
+    cum+=a; cfs.push(a);
+    if(!pbYr&&cum>=0)pbYr=y;
+  }
+  const irr=estIRR(cfs);
+
+  set('m-cost','$'+fmt(netCost));
+  set('m-cost-sub','Gross cost $'+fmtK(gross));
+  set('m-save','$'+fmt(totM)+'/mo');
+  set('m-save-sub','Annual savings $'+fmt(totM*12,0));
+  set('m-payback',pb+' yrs');
+  set('m-npv','$'+fmtK(npv));
+  set('m-irr','IRR ≈ '+(irr*100).toFixed(0)+'%');
+
+  set('bt-nc-calc',P.dr+' kW × $'+NC_RATE.toFixed(2));
+  set('bt-nc','$'+fmt(P.dr*NC_RATE));
+  set('bt-pk-calc',P.dr+' kW × $'+PK_RATE.toFixed(2));
+  set('bt-pk','$'+fmt(P.dr*PK_RATE));
+  set('bt-arb-calc',P.arb+'×'+(P.eff/100)+'×¢'+((SPREAD*100).toFixed(1)));
+  set('bt-arb','$'+fmt(arbM));
+  document.getElementById('opts-row').style.display=opts?'':'none';
+  set('bt-opts','$'+fmt(optsM));
+  document.getElementById('drp-row').style.display=drp?'':'none';
+  set('bt-dr-calc',P.pwr+'kW×$60k/12');
+  set('bt-dr','$'+fmt(drM));
+  set('bt-total','$'+fmt(totM));
+
+  set('bc-gross','$'+fmt(gross));
+  set('bc-sgip',sgip?'-$'+fmt(sgipAmt):'$0');
+  set('bc-itc',itc?'-$'+fmt(itcAmt):'$0');
+  set('bc-net','$'+fmt(netCost));
+  set('bc-om','$'+fmt(om)+'/yr');
+  document.getElementById('sgip-row2').style.display=sgip?'':'none';
+  document.getElementById('itc-row2').style.display=itc?'':'none';
+  document.getElementById('itc-note').style.display=(sgip&&itc)?'block':'none';
+
+  const dcPct=Math.round((dcM/totM)*100);
+  const arbPct=Math.round((arbM/totM)*100);
+  const othPct=100-dcPct-arbPct;
+  set('pct-dc',dcPct+'%'); set('pct-arb',arbPct+'%'); set('pct-other',othPct+'%');
+  document.getElementById('pb1').style.width=dcPct+'%'; document.getElementById('pb1').textContent=dcPct+'%';
+  document.getElementById('pb2').style.width=arbPct+'%'; document.getElementById('pb2').textContent=arbPct+'%';
+  document.getElementById('pb3-wrap').style.display=(othPct>0&&(opts||drp))?'block':'none';
+  document.getElementById('pb3').style.width=othPct+'%'; document.getElementById('pb3').textContent=othPct+'%';
+  set('badge-npv','10yr NPV: $'+fmtK(npv));
+  set('badge-irr','IRR: '+(irr*100).toFixed(0)+'%');
+
+  set('fi-gross','$'+fmt(gross)); set('fi-net','$'+fmt(netCost));
+  set('fi-y1','$'+fmt(y1)); set('fi-pb',pb+' yrs');
+  set('fi-npv','$'+fmtK(npv)); set('fi-irr',(irr*100).toFixed(0)+'%');
+  const cumY10=cfs.slice(1).reduce((a,b)=>a+b,0);
+  set('fi-cum','$'+fmtK(cumY10));
+
+  let tbl='<tr><th>Year</th><th>Savings Revenue</th><th>O&M</th><th>Net Cash Flow</th><th>Cumulative</th></tr>';
+  let cs=-netCost;
+  for(let y=1;y<=10;y++){
+    const e=Math.pow(1+P.esc/100,y-1);
+    const inc=totM*12*e; const net=inc-om; cs+=net;
+    tbl+=`<tr><td>Yr ${y}</td><td>$${fmt(inc,0)}</td><td>-$${fmt(om,0)}</td><td>$${fmt(net,0)}</td><td style="color:${cs>=0?'#16a34a':'#dc2626'}">$${fmtK(cs)}</td></tr>`;
+  }
+  document.getElementById('cf-table').innerHTML=tbl;
+
+  updatePie(dcM,arbM,optsM,drM);
+  updateCF(cfs);
+}
+
+function set(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
+function fmt(v){return Math.round(v).toLocaleString();}
+function fmtK(v){return (Math.round(v/100)/10).toFixed(1)+'k';}
+
+function updatePie(dc,arb,op,dr){
+  const data=[dc,arb]; const lbls=['Demand Reduction','Energy Arbitrage']; const clrs=['#3b82f6','#10b981'];
+  if(op>0){data.push(op);lbls.push('Option S');clrs.push('#8b5cf6');}
+  if(dr>0){data.push(dr);lbls.push('Demand Response');clrs.push('#f59e0b');}
+  if(pieChart){pieChart.data.labels=lbls;pieChart.data.datasets[0].data=data;pieChart.data.datasets[0].backgroundColor=clrs;pieChart.update();return;}
+  pieChart=new Chart(document.getElementById('chartRevPie'),{type:'doughnut',data:{labels:lbls,datasets:[{data,backgroundColor:clrs,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:12},padding:10,boxWidth:12}}},cutout:'60%'}});
+}
+
+function updateCF(cfs){
+  const lbls=['Initial','Y1','Y2','Y3','Y4','Y5','Y6','Y7','Y8','Y9','Y10'];
+  let cu=0; const cumA=[];
+  for(const v of cfs){cu+=v;cumA.push(Math.round(cu));}
+  const bc=cfs.map((_,i)=>i===0?'#ef4444':cumA[i]>=0?'#10b981':'#f59e0b');
+  if(cfChart){cfChart.data.labels=lbls;cfChart.data.datasets[0].data=cfs.map(Math.round);cfChart.data.datasets[0].backgroundColor=bc;cfChart.data.datasets[1].data=cumA;cfChart.update();return;}
+  cfChart=new Chart(document.getElementById('chartCF'),{type:'bar',data:{labels:lbls,datasets:[{label:'Annual Net Cash Flow ($)',data:cfs.map(Math.round),backgroundColor:bc,borderRadius:4,yAxisID:'y1'},{label:'Cumulative Cash Flow ($)',data:cumA,type:'line',borderColor:'#6366f1',borderWidth:2,pointRadius:4,fill:false,tension:0.3,yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:12}}}},scales:{y1:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k'},grid:{color:'#f0ede8'}},x:{grid:{display:false}}}}});
+}
+
+function estIRR(cfs){
+  let lo=0.01,hi=10,mid,npv;
+  for(let i=0;i<60;i++){mid=(lo+hi)/2;npv=0;for(let j=0;j<cfs.length;j++)npv+=cfs[j]/Math.pow(1+mid,j);if(npv>0)lo=mid;else hi=mid;}
+  return mid;
+}
+
+const SCENS=[
+  {cap:200,pwr:100,cst:320,dr:35,arb:160,sgip:false,itc:true,opts:false,drp:false,esc:3.5,label:'Conservative',color:'#3b82f6',note:'Best for limited budgets or proof-of-concept. No SGIP (skipped or unavailable), federal ITC 30% only. 35 kW demand reduction, 200 kWh capacity. Lowest risk, more conservative returns.'},
+  {cap:400,pwr:150,cst:280,dr:55,arb:300,sgip:true,itc:true,opts:false,drp:true,esc:3.5,label:'Base Case (Recommended)',color:'#10b981',note:'Optimal balance of risk and return. SGIP + ITC stacked, plus Demand Response (CBP) for additional revenue. 400 kWh capacity covers a full 5-hour peak window.'},
+  {cap:600,pwr:200,cst:260,dr:80,arb:450,sgip:true,itc:true,opts:true,drp:true,esc:4,label:'Aggressive',color:'#ef4444',note:'Maximizes all revenue streams. Switches to Option S daily demand billing for enhanced peak shaving value. Requires electrical upgrades (~$15–30k additional) and local fire department approval (6–12 months). High complexity.'}
+];
+
+function setScen(i,btn){
+  document.querySelectorAll('.scen-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  const s=SCENS[i];
+  document.getElementById('tog-sgip').checked=s.sgip;
+  document.getElementById('tog-itc').checked=s.itc;
+  document.getElementById('tog-opts').checked=s.opts;
+  document.getElementById('tog-dr').checked=s.drp;
+  Object.assign(P,{cap:s.cap,pwr:s.pwr,cst:s.cst,dr:s.dr,arb:s.arb,esc:s.esc});
+  const sliders=document.querySelectorAll('input[type=range]');
+  const keys=['cap','pwr','cst','eff','dr','arb','esc'];
+  sliders.forEach((sl,idx)=>{if(keys[idx]&&P[keys[idx]]!==undefined)sl.value=P[keys[idx]];});
+  calc();
+
+  const gross=s.cap*s.cst;
+  const sgipAmt=s.sgip?Math.min(s.cap*SGIP_RATE,gross*0.9):0;
+  const itcAmt=s.itc?(s.sgip?Math.max(0,gross-sgipAmt):gross)*0.3:0;
+  const net=Math.max(0,gross-sgipAmt-itcAmt);
+  const dcY=(s.dr*NC_RATE+s.dr*PK_RATE)*12;
+  const arbY=s.arb*(92/100)*SPREAD*365;
+  const drY=s.drp?(s.pwr/1000)*60000:0;
+  const totY=dcY+arbY+drY;
+  const pb=net>0?(net/totY).toFixed(1):'< 0.1';
+  let npv=-net;
+  for(let y=1;y<=10;y++){const e=Math.pow(1+s.esc/100,y-1);npv+=(totY*e-gross*OM_PCT)/Math.pow(1+DISC,y);}
+
+  document.getElementById('scen-display').innerHTML=`
+<div class="card">
+  <div class="card-title" style="color:${s.color}">${s.label}</div>
+  <p style="font-size:13px;color:#73726c;margin-bottom:14px;line-height:1.7">${s.note}</p>
+  <div class="grid2">
+    <div>
+      <div class="row"><span>System size</span><span class="row-val">${s.cap} kWh / ${s.pwr} kW</span></div>
+      <div class="row"><span>Gross installed cost</span><span class="row-val">$${fmt(gross)}</span></div>
+      <div class="row"><span>Net cost (after incentives)</span><span class="row-val">$${fmt(net)}</span></div>
+      <div class="row"><span>Estimated annual savings</span><span class="row-val green">$${fmt(totY)}/yr</span></div>
+      <div class="row"><span>Simple payback</span><span class="row-val">${pb} yrs</span></div>
+      <div class="row"><span>10-year NPV</span><span class="row-val green">$${fmtK(npv)}</span></div>
+    </div>
+    <div>
+      <div class="row"><span>SGIP rebate</span><span class="row-val">${s.sgip?'✅ -$'+fmt(sgipAmt):'❌ Not applied'}</span></div>
+      <div class="row"><span>Federal ITC 30%</span><span class="row-val">${s.itc?'✅ -$'+fmt(itcAmt):'❌'}</span></div>
+      <div class="row"><span>Option S rate</span><span class="row-val">${s.opts?'✅ Switched':'❌ Standard B19S'}</span></div>
+      <div class="row"><span>Demand Response (DR)</span><span class="row-val">${s.drp?'✅ CBP enrolled':'❌'}</span></div>
+      <div class="row"><span>Installed cost</span><span class="row-val">$${s.cst}/kWh</span></div>
+      <div class="row"><span>Electricity escalation</span><span class="row-val">${s.esc}%/yr</span></div>
+    </div>
+  </div>
+</div>`;
+}
+
+function sw(name,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.getElementById('panel-'+name).classList.add('on');
+  btn.classList.add('on');
+  if(name==='compare')setScen(1,document.querySelectorAll('.scen-btn')[1]);
+}
+
+calc();
+</script>
+</body>
+</html>
